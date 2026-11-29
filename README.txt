@@ -28,6 +28,23 @@ MONGODB ATLAS SETUP:
    MONGODB_URI=mongodb+srv://jaw3226ad_db_user:TUMHARA_PASSWORD@cluster0.usdd59h.mongodb.net/shadihall
    (password chat mein share mat karo)
 
+PROTECTED ROUTING (naya - 2026-11-30, react-router-dom):
+- Har form ka apna URL hai: / (Landing), /signup, /login, /forgot-password,
+  /search, /availability, /contact, /feedback - public, bina login ke khulte hain.
+- Login zaroori: /profile, /change-password (koi bhi logged-in user).
+- Customer only: /booking, /payment.
+- Admin + Hall Manager only: /add-hall, /edit-hall, /add-service, /manage-data.
+- src/components/ProtectedRoute.jsx - token nahi ho to /login pe redirect
+  ("Please login first"), token expire ho to logout + "Session expired",
+  role galat ho to /login pe redirect ("Not allowed - only ...").
+  Navbar mein links bhi role ke hisaab se dikhte hain.
+- HONEST BAAT: ye guard sirf UI level ka hai. Asli check backend karta hai
+  (verifyToken 401, authorizeRole 403). Frontend guard ko bypass karke bhi
+  backend bina token ke data nahi deta.
+- Test karo: bina login ke /booking kholo - /login pe chala jayega. Customer
+  login karke /add-hall kholo - "Not allowed" message ke saath /login pe
+  chala jayega. Admin login karke /manage-data kholo - table dikhega.
+
 JWT TOKEN AUTH (naya - 2026-11-26):
 - backend/auth.js - token banana (createToken) aur check karna (verifyToken)
 - Login pe backend JWT token banata hai (1 din valid), frontend usay

@@ -1,20 +1,29 @@
-// 2. Login Form - Admin, Customer, Hall Manager
+// 2. Login Form - role ab database se aata hai, form mein select nahi hota
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { loginSchema } from '../validation/schemas.js'
+import { useLocation } from 'react-router-dom'
 import { submitForm, saveToken, getLoggedInUser, logout } from '../api.js'
 
 function LoginForm() {
   const [loggedInUser, setLoggedInUser] = useState(getLoggedInUser())
+  // ProtectedRoute se aaye ho to wahan ka message yahan dikhao
+  // (jaise "Please login first" ya "Not allowed - only Admin ...")
+  const location = useLocation()
+  const notice = location.state?.message
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(loginSchema),
   })
   const onSubmit = async (data) => {
     try {
       const result = await submitForm('/api/auth/login', data)
-      // Token save karo - ab Booking, Payment, Manage Data sab is token se chalenge
-      if (result.token) saveToken(result.token, result.user)
+      // Sir ke board ke mutabiq - login ke baad token seedha yahin localStorage mein save
+      if (result.token) {
+        localStorage.setItem('token', result.token)
+        localStorage.setItem('user', JSON.stringify(result.user))
+        saveToken(result.token, result.user)
+      }
       setLoggedInUser(result.user)
       alert(result.message || 'Login successful!')
     } catch (err) {
@@ -31,6 +40,7 @@ function LoginForm() {
     <div className="card mx-auto" style={{ maxWidth: '500px' }}>
       <div className="card-body">
         <h3 className="text-center mb-4">Login Form</h3>
+        {notice && <div className="alert alert-warning text-center">{notice}</div>}
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="mb-3">
             <label className="form-label">Email</label>
@@ -41,16 +51,6 @@ function LoginForm() {
             <label className="form-label">Password</label>
             <input type="password" className="form-control" placeholder="Enter password" {...register('password')} />
             {errors.password && <p className="text-danger">{errors.password.message}</p>}
-          </div>
-          <div className="mb-3">
-            <label className="form-label">Login As</label>
-            <select className="form-select" {...register('role')}>
-              <option value="">Select Role</option>
-              <option>Admin</option>
-              <option>Customer</option>
-              <option>Hall Manager</option>
-            </select>
-            {errors.role && <p className="text-danger">{errors.role.message}</p>}
           </div>
           <button type="submit" className="btn btn-primary w-100">Login</button>
         </form>

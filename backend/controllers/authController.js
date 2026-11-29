@@ -3,9 +3,15 @@ const { User } = require('../models')
 const { createToken } = require('../auth')
 
 // POST /api/auth/signup - new user save
+// FIX: sirf ye fields save hoti hain - req.body se role kabhi nahi liya jata.
+// Admin signup se nahi banta; role hamesha userType ke barabar hota hai.
 async function signup(req, res) {
   try {
-    const user = await User.create(req.body)
+    if (req.body.role === 'Admin' || req.body.userType === 'Admin') {
+      return res.status(400).json({ message: 'Admin signup is not allowed - Admin sirf seed-admin.js se banta hai' })
+    }
+    const { name, email, phone, userType, password } = req.body
+    const user = await User.create({ name, email, phone, userType, password, role: userType })
     res.json({ message: 'Signup successful', user })
   } catch (err) {
     res.status(400).json({ message: err.message })
@@ -17,8 +23,9 @@ async function login(req, res) {
   try {
     const user = await User.findOne({ email: req.body.email, password: req.body.password })
     if (!user) return res.status(400).json({ message: 'Invalid email or password' })
-    const token = createToken(user, req.body.role)
-    const safeUser = { _id: user._id, name: user.name, email: user.email, role: req.body.role || user.role || user.userType }
+    // FIX: role request se nahi, database wale user se - req.body.role ignore hota hai
+    const token = createToken(user)
+    const safeUser = { _id: user._id, name: user.name, email: user.email, role: user.role || user.userType || 'Customer' }
     res.json({ message: 'Login successful', token, user: safeUser })
   } catch (err) {
     res.status(400).json({ message: err.message })

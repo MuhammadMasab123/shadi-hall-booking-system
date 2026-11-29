@@ -9,9 +9,11 @@ const jwt = require('jsonwebtoken')
 const JWT_SECRET = process.env.JWT_SECRET || 'shadi-hall-secret-change-me'
 
 // Login ke baad token banao - 1 din ke liye valid
-function createToken(user, role) {
+// FIX: role SIRF database wale user se aata hai (user.role || user.userType).
+// Login request se role kabhi nahi liya jata - warna koi bhi Admin pick kar leta.
+function createToken(user) {
   return jwt.sign(
-    { id: user._id, email: user.email, role: role || user.role || user.userType || 'Customer' },
+    { id: user._id, email: user.email, role: user.role || user.userType || 'Customer' },
     JWT_SECRET,
     { expiresIn: '1d' }
   )
@@ -32,7 +34,7 @@ function verifyToken(req, res, next) {
 
 // Authorization - JWT token ke role se check karo
 // Use: verifyToken ke BAAD lagao, jaise authorizeRole('Admin', 'Hall Manager')
-// Token mein role Login pe save hota hai (Admin / Customer / Hall Manager).
+// Token mein role database wale user se aata hai - login form se nahi.
 // Role galat ho to 403 - kaam nahi hone do.
 function authorizeRole(...allowedRoles) {
   return (req, res, next) => {
