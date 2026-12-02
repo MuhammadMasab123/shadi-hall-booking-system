@@ -15,6 +15,22 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+// Response interceptor - token expire/invalid ho (401) to token clear
+// karke /login pe bhej do. /login aur /signup is se bahar hain, taake
+// ghalat password ka error dikh sake.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = error.config?.url || ''
+    if (error.response?.status === 401 && !url.includes('/login') && !url.includes('/signup')) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  }
+)
+
 // Token localStorage mein save hota hai - login ke baad LoginForm isay save karta hai
 export function saveToken(token, user) {
   localStorage.setItem('token', token)

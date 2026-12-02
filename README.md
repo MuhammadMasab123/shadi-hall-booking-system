@@ -100,3 +100,15 @@ Har form ka apna URL hai. `src/components/ProtectedRoute.jsx` har protected page
 **Pehla Admin banao (ek dafa):** backend `.env` mein `ADMIN_EMAIL` + `ADMIN_PASSWORD` likho, phir `cd backend && node seed-admin.js`. Phir us email se login karo.
 
 **Test karo:** login request mein `{"role": "Admin"}` bhej ke bhi dekho - token mein role Customer/User hi aayega (jo database mein hai), Admin nahi. Purane saved token logout kar ke naya login karo - purana token ab bhi 1 din tak valid rehta hai, is liye test hamesha fresh login se karo.
+
+## Password hashing + JWT (updated 2026-12-02)
+
+- Passwords are stored with **bcrypt** (`bcrypt.hash(password, 10)`) — never plain text. Login checks with `bcrypt.compare`.
+- JWT signing/verification lives in **`backend/utils/tokens.js`** (`signAccessToken` / `verifyAccessToken`, HS256, expiry from `JWT_EXPIRES_IN`, default `1d`).
+- **Fail fast:** the server exits if `MONGODB_URI` or `JWT_SECRET` is missing from `backend/.env` — there is no fallback secret any more.
+- **If you already have users in Atlas with plain-text passwords, run the migration once** (otherwise they cannot log in):
+  1. `cd backend && npm install`
+  2. `node scripts/hashPasswords.js` (safe to re-run — already-hashed passwords are skipped)
+  3. `npm start`
+- New Admin seeding (`node seed-admin.js`) also hashes the admin password.
+- Frontend: if the token expires (401), the app clears the token and sends you back to `/login`.

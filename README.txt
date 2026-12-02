@@ -71,3 +71,8 @@ HOW TO RUN:
    chalenge. Bina login ke Manage Data kholo ge to "Please login first"
    likha aayega.
 4. Form submit karo - data Atlas mein save hoga (Browse Collections mein dekho).
+
+PASSWORD HASHING + JWT (2026-12-02):
+- Passwords hashed with bcrypt, JWT in backend/utils/tokens.js (HS256).
+- Server exits if MONGODB_URI or JWT_SECRET is missing from backend/.env.
+- Old Atlas users with plain-text passwords: run once "cd backend && node scripts/hashPasswords.js", then "npm start".

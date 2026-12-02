@@ -7,7 +7,7 @@ const userSchema = new mongoose.Schema({
   phone: String,
   userType: String,
   role: String,
-  password: String,
+  password: { type: String, select: false }, // password har query mein wapas nahi aata - login mein .select('+password') se lena
 }, { timestamps: true })
 
 const hallSchema = new mongoose.Schema({

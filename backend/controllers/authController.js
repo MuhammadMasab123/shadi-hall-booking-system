@@ -1,4 +1,5 @@
 // Auth controller - signup, login, forgot password, change password
+const bcrypt = require('bcryptjs')
 const { User } = require('../models')
 const { createToken } = require('../auth')
 
@@ -11,9 +12,13 @@ async function signup(req, res) {
       return res.status(400).json({ message: 'Admin signup is not allowed - Admin sirf seed-admin.js se banta hai' })
     }
     const { name, email, phone, userType, password } = req.body
-    const user = await User.create({ name, email, phone, userType, password, role: userType })
+    const hashedPassword = await bcrypt.hash(password, 10) // password hash karke store karo, plain text kabhi save nahi hota
+    const user = await User.create({ name, email, phone, userType, password: hashedPassword, role: userType })
     res.json({ message: 'Signup successful', user })
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'Email already registered' }) // unique index ki wajah se duplicate email par ye error aata hai
+    }
     res.status(400).json({ message: err.message })
   }
 }
@@ -21,8 +26,10 @@ async function signup(req, res) {
 // POST /api/auth/login - email + password check, phir JWT token banao
 async function login(req, res) {
   try {
-    const user = await User.findOne({ email: req.body.email, password: req.body.password })
+    const user = await User.findOne({ email: req.body.email }).select('+password') // password select:false hai, is liye yahan mangwaya
     if (!user) return res.status(400).json({ message: 'Invalid email or password' })
+    const ok = await bcrypt.compare(req.body.password, user.password)
+    if (!ok) return res.status(400).json({ message: 'Invalid email or password' })
     // FIX: role request se nahi, database wale user se - req.body.role ignore hota hai
     const token = createToken(user)
     const safeUser = { _id: user._id, name: user.name, email: user.email, role: user.role || user.userType || 'Customer' }
@@ -48,7 +55,7 @@ async function changePassword(req, res) {
   try {
     const user = await User.findOne({ email: req.body.email })
     if (!user) return res.status(400).json({ message: 'User not found' })
-    user.password = req.body.newPassword
+    user.password = await bcrypt.hash(req.body.newPassword, 10) // naya password bhi hash karke save karo
     await user.save()
     res.json({ message: 'Password changed' })
   } catch (err) {

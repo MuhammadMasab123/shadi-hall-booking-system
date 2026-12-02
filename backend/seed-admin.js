@@ -6,6 +6,7 @@
 // kuch change nahi karta, aur password kabhi chat/GitHub mein share mat karo.
 require('dotenv').config()
 const mongoose = require('mongoose')
+const bcrypt = require('bcryptjs')
 const { User } = require('./models')
 
 async function main() {
@@ -25,7 +26,8 @@ async function main() {
   if (existing) {
     console.log('Ye email pehle se hai (' + existing.email + ', role: ' + (existing.role || existing.userType) + ') - kuch change nahi kiya.')
   } else {
-    await User.create({ name, email, phone: '', userType: 'Admin', role: 'Admin', password })
+    const hashedPassword = await bcrypt.hash(password, 10) // Admin ka password bhi hash karke save karo
+    await User.create({ name, email, phone: '', userType: 'Admin', role: 'Admin', password: hashedPassword })
     console.log('Admin ban gaya: ' + email + ' - ab is email se login karo (Login pe role select nahi karna).')
   }
   await mongoose.disconnect()

@@ -7,14 +7,17 @@ const express = require('express')
 const cors = require('cors')
 const mongoose = require('mongoose')
 
+// Fail fast - secret ya DB string missing ho to insecure run nahi hoga
+for (const key of ['MONGODB_URI', 'JWT_SECRET']) {
+  if (!process.env[key]) {
+    console.error(`Missing environment variable: ${key}`)
+    process.exit(1)
+  }
+}
+
 const app = express()
 app.use(cors())
 app.use(express.json())
-
-// Connect to MongoDB Atlas - connection string backend/.env mein MONGODB_URI hai
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('MongoDB Atlas connected'))
-  .catch((err) => console.log('MongoDB connection error:', err.message))
 
 // Test route
 app.get('/', (req, res) => res.json({ message: 'Shadi Hall API is running' }))
@@ -30,4 +33,13 @@ app.use('/api/contact', require('./routes/contactRoutes'))
 app.use('/api/feedback', require('./routes/feedbackRoutes'))
 
 const PORT = 5000
-app.listen(PORT, () => console.log('Server running on http://localhost:' + PORT))
+// Pehle MongoDB connect (connection string backend/.env mein MONGODB_URI hai), phir server start
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log('MongoDB Atlas connected')
+    app.listen(PORT, () => console.log('Server running on http://localhost:' + PORT))
+  })
+  .catch((err) => {
+    console.log('MongoDB connection error:', err.message)
+    process.exit(1)
+  })
